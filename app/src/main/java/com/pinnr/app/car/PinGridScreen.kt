@@ -3,6 +3,7 @@ package com.pinnr.app.car
 import androidx.car.app.CarContext
 import androidx.car.app.CarToast
 import androidx.car.app.Screen
+import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.*
 import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -16,7 +17,12 @@ import com.pinnr.app.data.DropResult
 import com.pinnr.app.data.PinRepository
 import kotlinx.coroutines.launch
 
-class PinGridScreen(carContext: CarContext) : Screen(carContext) {
+/**
+ * Car grid of tags, in the order set on the phone (Reorder on Tag Now).
+ * The car limits how many tiles fit; if there are more tags, the last tile is "More",
+ * which opens the next page starting at [offset].
+ */
+class PinGridScreen(carContext: CarContext, private val offset: Int = 0) : Screen(carContext) {
     private val repo = PinRepository.get(carContext)
     private var categories: List<Category>? = null
     private var lastPinId: Long? = null
@@ -63,17 +69,21 @@ class PinGridScreen(carContext: CarContext) : Screen(carContext) {
                     else -> "Tap to pin"
                 }
             )
-            .setHeaderAction(Action.APP_ICON)
+            .setHeaderAction(if (offset == 0) Action.APP_ICON else Action.BACK)
 
         if (cats == null) {
             return builder.setLoading(true).build()
         }
 
         val list = ItemList.Builder()
-        if (cats.isEmpty()) {
+        val page = cats.drop(offset)
+        if (page.isEmpty()) {
             list.setNoItemsMessage("Add tags in the Pinnr app on your phone")
         }
-        cats.forEach { cat ->
+        val limit = gridLimit()
+        val overflow = page.size > limit
+        val shown = if (overflow) page.take(limit - 1) else page
+        shown.forEach { cat ->
             val icon = CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_pin))
                 .setTint(CarColor.createCustom(cat.color, cat.color))
                 .build()
@@ -82,6 +92,20 @@ class PinGridScreen(carContext: CarContext) : Screen(carContext) {
                     .setTitle(cat.name)
                     .setImage(icon, GridItem.IMAGE_TYPE_LARGE)
                     .setOnClickListener { drop(cat) }
+                    .build()
+            )
+        }
+        if (overflow) {
+            val nextOffset = offset + shown.size
+            list.addItem(
+                GridItem.Builder()
+                    .setTitle("More")
+                    .setText("${page.size - shown.size} more tags")
+                    .setImage(
+                        CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_more)).build(),
+                        GridItem.IMAGE_TYPE_LARGE,
+                    )
+                    .setOnClickListener { screenManager.push(PinGridScreen(carContext, nextOffset)) }
                     .build()
             )
         }
@@ -110,6 +134,12 @@ class PinGridScreen(carContext: CarContext) : Screen(carContext) {
         builder.setActionStrip(strip.build())
         return builder.build()
     }
+
+    /** How many grid tiles this car allows (at least 2, so "More" always leaves room for a tag). */
+    private fun gridLimit(): Int = runCatching {
+        carContext.getCarService(ConstraintManager::class.java)
+            .getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_GRID)
+    }.getOrDefault(6).coerceAtLeast(2)
 
     private fun drop(cat: Category) {
         if (busy) return

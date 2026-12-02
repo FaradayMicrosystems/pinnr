@@ -71,4 +71,6 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    // Drag to reorder tag tiles on the Tag Now screen.
+    implementation("sh.calvin.reorderable:reorderable:2.4.3")
 }

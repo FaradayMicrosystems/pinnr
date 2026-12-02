@@ -64,6 +64,8 @@ interface PinDao {
     @Insert suspend fun insertCategory(c: Category): Long
     @Update suspend fun updateCategory(c: Category)
     @Delete suspend fun deleteCategory(c: Category)
+    @Query("UPDATE categories SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun setSortOrder(id: Long, sortOrder: Int)
 
     @Query("SELECT * FROM pins WHERE categoryId = :categoryId AND deletedAt IS NULL ORDER BY timestamp DESC")
     fun pinsFor(categoryId: Long): Flow<List<Pin>>

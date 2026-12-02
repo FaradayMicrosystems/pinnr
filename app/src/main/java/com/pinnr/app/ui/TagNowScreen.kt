@@ -8,6 +8,11 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -16,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,6 +47,27 @@ fun TagNowScreen(
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Category?>(null) }
     var deleting by remember { mutableStateOf<CategoryWithCount?>(null) }
+
+    // Reorder mode: tiles can be dragged; order is saved on Done and the car grid follows it.
+    var reordering by remember { mutableStateOf(false) }
+    var order by remember { mutableStateOf<List<CategoryWithCount>>(emptyList()) }
+    val haptic = LocalHapticFeedback.current
+    val gridState = rememberLazyGridState()
+    val reorderState = rememberReorderableLazyGridState(gridState) { from, to ->
+        val fromId = from.key as? Long ?: return@rememberReorderableLazyGridState
+        val toId = to.key as? Long ?: return@rememberReorderableLazyGridState
+        val i = order.indexOfFirst { it.category.id == fromId }
+        val j = order.indexOfFirst { it.category.id == toId }
+        if (i >= 0 && j >= 0) order = order.toMutableList().apply { add(j, removeAt(i)) }
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+    fun startReorder() { order = cats.orEmpty(); reordering = true }
+    fun finishReorder() {
+        val saved = order
+        reordering = false
+        scope.launch { saved.forEachIndexed { idx, cw -> repo.dao.setSortOrder(cw.category.id, idx) } }
+    }
+    androidx.activity.compose.BackHandler(enabled = reordering) { finishReorder() }
 
     fun drop(c: Category) {
         if (pinning != null) return
@@ -70,24 +97,33 @@ fun TagNowScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                navigationIcon = { BackupButton(repo) },
-                title = { Text("Tag Now") },
+                navigationIcon = { if (!reordering) BackupButton(repo) },
+                title = { Text(if (reordering) "Reorder tags" else "Tag Now") },
                 actions = {
-                    UpdateButton(repo)
-                    IconButton(onClick = { showAdd = true }) { Icon(Icons.Default.Add, "New tag") }
+                    if (reordering) {
+                        TextButton(onClick = { finishReorder() }) { Text("Done") }
+                    } else {
+                        UpdateButton(repo)
+                        IconButton(
+                            enabled = (cats?.size ?: 0) > 1,
+                            onClick = { startReorder() },
+                        ) { Icon(Icons.Default.SwapVert, "Reorder tags") }
+                        IconButton(onClick = { showAdd = true }) { Icon(Icons.Default.Add, "New tag") }
+                    }
                 },
             )
         },
     ) { pad ->
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
+            state = gridState,
             modifier = Modifier.padding(pad).fillMaxSize(),
             contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (!hasPermission) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+            if (!hasPermission && !reordering) {
+                item(key = "permission", span = { GridItemSpan(maxLineSpan) }) {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                         Column(Modifier.padding(16.dp)) {
                             Text("Location access is off", style = MaterialTheme.typography.titleMedium)
@@ -98,9 +134,9 @@ fun TagNowScreen(
                     }
                 }
             }
-            val list = cats
+            val list = if (reordering) order else cats
             if (list != null && list.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
                         "No tags yet. Tap + to make one.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -108,9 +144,10 @@ fun TagNowScreen(
                     )
                 }
             } else if (list != null) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "hint", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
-                        "Tap a tag to pin your location · hold for options",
+                        if (reordering) "Drag tags into the order you want. The car shows them in this order."
+                        else "Tap a tag to pin your location · hold for options",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -120,14 +157,22 @@ fun TagNowScreen(
                     key = { it.category.id },
                     span = { GridItemSpan(it.category.tileSize.coerceIn(1, 3).coerceAtMost(maxLineSpan)) },
                 ) { cw ->
+                    ReorderableItem(reorderState, key = cw.category.id, enabled = reordering) { dragging ->
                     TagTile(
                         cw = cw,
+                        reordering = reordering,
+                        dragging = dragging,
+                        modifier = Modifier.draggableHandle(
+                            enabled = reordering,
+                            onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                        ),
                         busy = pinning == cw.category.id,
                         onTap = { drop(cw.category) },
                         onEdit = { editing = cw.category },
                         onDelete = { deleting = cw },
                         onToggleCar = { on -> scope.launch { repo.dao.updateCategory(cw.category.copy(showInCar = on)) } },
                     )
+                    }
                 }
             }
         }
@@ -174,6 +219,9 @@ fun TagNowScreen(
 @Composable
 private fun TagTile(
     cw: CategoryWithCount,
+    reordering: Boolean,
+    dragging: Boolean,
+    modifier: Modifier,
     busy: Boolean,
     onTap: () -> Unit,
     onEdit: () -> Unit,
@@ -184,16 +232,28 @@ private fun TagTile(
     var menuOpen by remember { mutableStateOf(false) }
     val size = c.tileSize.coerceIn(1, 3)
     val height = when (size) { 1 -> 120.dp; 2 -> 140.dp; else -> 160.dp }
+    val tapModifier = if (reordering) Modifier
+        else Modifier.combinedClickable(onClick = onTap, onLongClick = { menuOpen = true })
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .height(height)
+            .graphicsLayer {
+                val s = if (dragging) 1.06f else 1f
+                scaleX = s; scaleY = s
+                alpha = if (dragging) 0.9f else 1f
+            }
             .clip(RoundedCornerShape(20.dp))
             .background(Color(c.color))
-            .combinedClickable(onClick = onTap, onLongClick = { menuOpen = true })
+            .then(tapModifier)
             .padding(14.dp)
     ) {
-        if (busy) {
+        if (reordering) {
+            Icon(
+                Icons.Default.DragIndicator, "Drag to reorder", tint = Color.White.copy(alpha = 0.9f),
+                modifier = Modifier.align(Alignment.TopStart).size(if (size == 1) 28.dp else 36.dp),
+            )
+        } else if (busy) {
             CircularProgressIndicator(
                 color = Color.White, strokeWidth = 3.dp,
                 modifier = Modifier.align(Alignment.TopStart).size(if (size == 1) 28.dp else 36.dp),
