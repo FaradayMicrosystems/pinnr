@@ -7,12 +7,12 @@ plugins {
 
 android {
     namespace = "com.pinnr.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.pinnr.app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "0.7.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
         buildConfigField("String", "UPDATE_REPO", "\"FaradayMicrosystems/pinnr\"")
