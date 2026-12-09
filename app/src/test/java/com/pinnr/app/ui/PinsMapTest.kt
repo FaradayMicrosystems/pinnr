@@ -23,14 +23,14 @@ class PinsMapTest {
     @get:Rule val compose = createComposeRule()
     private lateinit var repo: PinRepository
 
-    @Before fun seed() = runBlocking {
+    @Before fun seed() { runBlocking {
         repo = PinRepository(ApplicationProvider.getApplicationContext())
         val fuel = repo.dao.insertCategory(Category(name = "Fuel", color = 0xFFE53935.toInt()))
         val food = repo.dao.insertCategory(Category(name = "Food", color = 0xFF43A047.toInt()))
         repo.dao.insertPin(Pin(categoryId = fuel, lat = -27.24, lng = 153.0, accuracyM = 5f, timestamp = 1))
         repo.dao.insertPin(Pin(categoryId = fuel, lat = -27.25, lng = 153.01, accuracyM = 5f, timestamp = 2))
         repo.dao.insertPin(Pin(categoryId = food, lat = -27.26, lng = 153.02, accuracyM = 5f, timestamp = 3))
-    }
+    } }
 
     @Test fun tagsStartOffAndToggle() {
         var closed = false
