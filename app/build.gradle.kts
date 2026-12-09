@@ -16,6 +16,8 @@ android {
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "0.7.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
         buildConfigField("String", "UPDATE_REPO", "\"FaradayMicrosystems/pinnr\"")
+        // true only in the Google Play build (see the "play" build type below).
+        buildConfigField("boolean", "PLAY_BUILD", "false")
     }
 
     // Fixed key from GitHub secrets so each build can install over the last one
@@ -36,6 +38,17 @@ android {
         }
         release {
             isMinifyEnabled = false
+            if (ksFile != null) signingConfig = signingConfigs.getByName("pinnr")
+        }
+        // Google Play build (same approach as Truckie): gradle bundlePlay -> app/build/outputs/bundle/play/app-play.aab
+        // Signed with the same fixed Pinnr key, which Play uses as the UPLOAD key (Play re-signs installs
+        // with its own app signing key). Differences from the GitHub APK, both Play policy:
+        //  - no GitHub update check or self-install (Play apps update only through Play), and
+        //  - no REQUEST_INSTALL_PACKAGES permission (removed in src/play/AndroidManifest.xml).
+        create("play") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            buildConfigField("boolean", "PLAY_BUILD", "true")
         }
     }
     compileOptions {
@@ -76,6 +89,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.activity:activity-compose:1.9.3")
+    // Some libraries pull in an old Fragment; ActivityResult permission requests need 1.3+ (release lint).
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation(platform("androidx.compose:compose-bom:2024.10.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")

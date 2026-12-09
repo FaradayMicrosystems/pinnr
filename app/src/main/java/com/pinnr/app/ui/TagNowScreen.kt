@@ -104,7 +104,7 @@ fun TagNowScreen(
                     if (reordering) {
                         TextButton(onClick = { finishReorder() }) { Text("Done") }
                     } else {
-                        UpdateButton(repo)
+                        if (!com.pinnr.app.BuildConfig.PLAY_BUILD) UpdateButton(repo)
                         IconButton(
                             enabled = (cats?.size ?: 0) > 1,
                             onClick = { startReorder() },

@@ -72,10 +72,14 @@ jobs:
             exit 1
           }
 
-      - name: Rename APK
+      - name: Build Google Play bundle (.aab)
+        run: gradle bundlePlay --no-daemon
+
+      - name: Rename APK and AAB
         run: |
           mkdir -p out
           cp app/build/outputs/apk/debug/app-debug.apk "out/pinnr-${{ github.run_number }}.apk"
+          cp app/build/outputs/bundle/play/app-play.aab "out/pinnr-${{ github.run_number }}-play.aab"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -90,7 +94,10 @@ jobs:
           target_commitish: ${{ github.sha }}
           prerelease: ${{ github.ref_name != 'main' }}
           make_latest: ${{ github.ref_name == 'main' }}
-          files: out/*.apk
+          files: |
+            out/*.apk
+            out/*.aab
           body: |
-            Debug build for sideloading. Download the `.apk` below and open it on your phone.
+            `pinnr-N.apk`: debug build for sideloading on your phone.
+            `pinnr-N-play.aab`: Google Play build (no self-updater). Upload this one in Play Console.
             See the README for enabling Android Auto unknown sources.
