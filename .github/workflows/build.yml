@@ -52,6 +52,16 @@ jobs:
           echo "::add-mask::$PWC"
           echo "Signing key loaded."
 
+      - name: Run tests
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest --no-daemon 2>&1 | tee test.log || {
+            { grep -E "FAILED|AssertionError|Exception" test.log; grep -A8 "What went wrong" test.log; } | head -15 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit 1
+          }
+
       - name: Build debug APK
         run: |
           set -o pipefail

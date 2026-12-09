@@ -45,6 +45,8 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    testOptions { unitTests.isIncludeAndroidResources = true }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -56,6 +58,13 @@ dependencies {
     implementation("androidx.room:room-runtime:$room")
     implementation("androidx.room:room-ktx:$room")
     ksp("androidx.room:room-compiler:$room")
+
+    // UI tests that run on the build machine (Robolectric), no phone needed.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 
     implementation("androidx.car.app:app:1.4.0")
     implementation("androidx.car.app:app-projected:1.4.0")
@@ -73,4 +82,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     // Drag to reorder tag tiles on the Tag Now screen.
     implementation("sh.calvin.reorderable:reorderable:2.4.3")
+    // Map view (OpenStreetMap, free, no API key). Same library as Truckie.
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 }

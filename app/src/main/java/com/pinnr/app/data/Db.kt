@@ -76,6 +76,9 @@ interface PinDao {
     @Query("SELECT * FROM pins WHERE deletedAt IS NULL ORDER BY timestamp")
     suspend fun allPins(): List<Pin>
 
+    @Query("SELECT * FROM pins WHERE deletedAt IS NULL ORDER BY timestamp")
+    fun allPinsFlow(): Flow<List<Pin>>
+
     @Query("SELECT * FROM categories")
     suspend fun allCategories(): List<Category>
 

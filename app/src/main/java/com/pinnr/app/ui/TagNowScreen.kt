@@ -45,6 +45,7 @@ fun TagNowScreen(
     val snackbar = remember { SnackbarHostState() }
     var pinning by remember { mutableStateOf<Long?>(null) }
     var showAdd by remember { mutableStateOf(false) }
+    var showMap by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Category?>(null) }
     var deleting by remember { mutableStateOf<CategoryWithCount?>(null) }
 
@@ -108,6 +109,7 @@ fun TagNowScreen(
                             enabled = (cats?.size ?: 0) > 1,
                             onClick = { startReorder() },
                         ) { Icon(Icons.Default.SwapVert, "Reorder tags") }
+                        IconButton(onClick = { showMap = true }) { Icon(Icons.Default.Map, "Map") }
                         IconButton(onClick = { showAdd = true }) { Icon(Icons.Default.Add, "New tag") }
                     }
                 },
@@ -177,6 +179,8 @@ fun TagNowScreen(
             }
         }
     }
+
+    if (showMap) PinsMapDialog(repo) { showMap = false }
 
     if (showAdd) {
         CategoryDialog(
