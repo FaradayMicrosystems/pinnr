@@ -25,7 +25,7 @@ To test without a car, use the [Desktop Head Unit](https://developer.android.com
 - **Phone:** create categories with **New category**, pick a colour, and use the car icon to choose which ones show in the car. Open a category to see pins, add notes, open a pin in your maps app, or drop a pin manually.
 - **Sorted by distance:** when you open a category, Pinnr takes your location once and lists pins nearest-first with how far away each is. It doesn't re-sort as you move; reopen the list to refresh. Without location access it falls back to newest-first.
 - **Navigate here:** tap the arrow on a pin (or **Navigate here** in its edit screen). Pinnr finds the street address from the pin's GPS, then lets you start turn-by-turn in **Google Maps** or **Waze**. Pick **Exact pin (GPS)** instead if the address lands you at the wrong spot (rural roads, roadside pins).
-- **Tile grid:** Tag Now and Tag Management both show 4 tiles across. Tag Management copies Tag Now's order and tile sizes, as grey tiles with the tag's coloured pin. Small = 1 tile, Medium = half a row, Large = a full row.
+- **Tile grid:** every tag is a square tile of the same size, on Tag Now and Tag Management. The number per row follows the screen (about 4 on a phone, more on a tablet or sideways). Tag Management uses Tag Now's order, as grey tiles with the tag's coloured pin.
 - **View a tag on the map:** in Tag Management tap a tag's **⋮ → View pins on map**. The map opens with just that tag switched on. Pinch to zoom, drag to move, tap a pin for its name, address and note.
 - **Car:** tap a tile to pin. A toast confirms it, and **Undo** appears in the top corner for the last pin.
 - Each pin records location, time, GPS accuracy and a street address (looked up in the background).

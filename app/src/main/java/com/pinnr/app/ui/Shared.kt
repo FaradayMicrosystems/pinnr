@@ -113,18 +113,6 @@ fun CategoryDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(16.dp))
-                Text("Tile size", style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SIZE_LABELS.forEachIndexed { i, label ->
-                        FilterChip(
-                            selected = size == i + 1,
-                            onClick = { size = i + 1 },
-                            label = { Text(label) },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
                 Text("Colour", style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(8.dp))
                 PALETTE.chunked(6).forEach { row ->

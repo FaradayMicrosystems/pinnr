@@ -97,9 +97,9 @@ fun TagManagementScreen(
             )
         },
     ) { pad ->
-        // Same grid as Tag Now (columns, order, tile sizes), but grey tiles with a coloured pin.
+        // Same grid and order as Tag Now, but grey tiles with a coloured pin.
         LazyVerticalGrid(
-            columns = GridCells.Fixed(TILE_COLUMNS),
+            columns = TILE_GRID,
             modifier = Modifier.padding(pad).fillMaxSize(),
             contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -112,7 +112,7 @@ fun TagManagementScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            items(cats, key = { it.category.id }, span = { GridItemSpan(tileSpan(it.category.tileSize).coerceAtMost(maxLineSpan)) }) { cw ->
+            items(cats, key = { it.category.id }) { cw ->
                 TagRow(
                     cw = cw,
                     onOpen = { onOpen(cw.category.id) },
@@ -181,29 +181,24 @@ private fun TagRow(
     onExport: (com.pinnr.app.export.ExportFormat, Boolean) -> Unit,
 ) {
     val c = cw.category
-    val size = c.tileSize.coerceIn(1, 3)
     var menu by remember { mutableStateOf(false) }
     Box(
         Modifier
             .fillMaxWidth()
-            .height(tileHeight(size))
+            .aspectRatio(1f)
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onOpen)
-            .padding(if (size == 1) 10.dp else 14.dp)
+            .padding(10.dp)
     ) {
             Icon(
                 Icons.Default.Place, null, tint = Color(c.color),
-                modifier = Modifier.align(Alignment.TopStart).size(if (size == 1) 24.dp else 36.dp),
+                modifier = Modifier.align(Alignment.TopStart).size(24.dp),
             )
             Column(Modifier.align(Alignment.BottomStart)) {
                 Text(
-                    c.name, maxLines = if (size == 1) 2 else 1, overflow = TextOverflow.Ellipsis,
-                    style = when (size) {
-                        1 -> MaterialTheme.typography.titleSmall
-                        2 -> MaterialTheme.typography.titleLarge
-                        else -> MaterialTheme.typography.headlineSmall
-                    },
+                    c.name, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -250,5 +245,3 @@ private fun TagRow(
             }
         }
     }
-}
-

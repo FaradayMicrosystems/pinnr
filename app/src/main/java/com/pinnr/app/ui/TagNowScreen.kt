@@ -31,13 +31,11 @@ import com.pinnr.app.data.DropResult
 import com.pinnr.app.data.PinRepository
 import kotlinx.coroutines.launch
 
-/** Tag Now and Tag Management share one grid: 4 across, same order, same tile sizes. */
-internal const val TILE_COLUMNS = 4
-
-/** Small = 1 column, Medium = half a row, Large = the whole row (so rows always fill neatly). */
-internal fun tileSpan(tileSize: Int): Int = when (tileSize.coerceIn(1, 3)) { 1 -> 1; 2 -> 2; else -> TILE_COLUMNS }
-
-internal fun tileHeight(tileSize: Int) = when (tileSize.coerceIn(1, 3)) { 1 -> 104.dp; 2 -> 120.dp; else -> 140.dp }
+/**
+ * Tag Now and Tag Management share one grid: every tile is a square of the same size, and the
+ * number per row follows the screen width (about 4 on a phone, more on a tablet or in landscape).
+ */
+internal val TILE_GRID = GridCells.Adaptive(minSize = 80.dp)
 
 /** Home: tap a tag tile to drop a pin right here. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -125,7 +123,7 @@ fun TagNowScreen(
         },
     ) { pad ->
         LazyVerticalGrid(
-            columns = GridCells.Fixed(TILE_COLUMNS),
+            columns = TILE_GRID,
             state = gridState,
             modifier = Modifier.padding(pad).fillMaxSize(),
             contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
@@ -165,7 +163,6 @@ fun TagNowScreen(
                 items(
                     list,
                     key = { it.category.id },
-                    span = { GridItemSpan(tileSpan(it.category.tileSize).coerceAtMost(maxLineSpan)) },
                 ) { cw ->
                     ReorderableItem(reorderState, key = cw.category.id, enabled = reordering) { dragging ->
                     TagTile(
@@ -242,14 +239,12 @@ private fun TagTile(
 ) {
     val c = cw.category
     var menuOpen by remember { mutableStateOf(false) }
-    val size = c.tileSize.coerceIn(1, 3)
-    val height = tileHeight(size)
     val tapModifier = if (reordering) Modifier
         else Modifier.combinedClickable(onClick = onTap, onLongClick = { menuOpen = true })
     Box(
         modifier
             .fillMaxWidth()
-            .height(height)
+            .aspectRatio(1f)
             .graphicsLayer {
                 val s = if (dragging) 1.06f else 1f
                 scaleX = s; scaleY = s
@@ -258,22 +253,22 @@ private fun TagTile(
             .clip(RoundedCornerShape(20.dp))
             .background(Color(c.color))
             .then(tapModifier)
-            .padding(if (size == 1) 10.dp else 14.dp)
+            .padding(10.dp)
     ) {
         if (reordering) {
             Icon(
                 Icons.Default.DragIndicator, "Drag to reorder", tint = Color.White.copy(alpha = 0.9f),
-                modifier = Modifier.align(Alignment.TopStart).size(if (size == 1) 28.dp else 36.dp),
+                modifier = Modifier.align(Alignment.TopStart).size(24.dp),
             )
         } else if (busy) {
             CircularProgressIndicator(
                 color = Color.White, strokeWidth = 3.dp,
-                modifier = Modifier.align(Alignment.TopStart).size(if (size == 1) 28.dp else 36.dp),
+                modifier = Modifier.align(Alignment.TopStart).size(24.dp),
             )
         } else {
             Icon(
                 Icons.Default.AddLocationAlt, null, tint = Color.White.copy(alpha = 0.9f),
-                modifier = Modifier.align(Alignment.TopStart).size(if (size == 1) 28.dp else 36.dp),
+                modifier = Modifier.align(Alignment.TopStart).size(24.dp),
             )
         }
         Box(Modifier.align(Alignment.BottomEnd)) {
@@ -305,12 +300,8 @@ private fun TagTile(
         }
         Column(Modifier.align(Alignment.BottomStart)) {
             Text(
-                c.name, color = Color.White, maxLines = if (size == 1) 2 else 1, overflow = TextOverflow.Ellipsis,
-                style = when (size) {
-                    1 -> MaterialTheme.typography.titleSmall
-                    2 -> MaterialTheme.typography.titleLarge
-                    else -> MaterialTheme.typography.headlineSmall
-                },
+                c.name, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
             )
             Text(
                 "${cw.pinCount} pin${if (cw.pinCount == 1) "" else "s"}",
