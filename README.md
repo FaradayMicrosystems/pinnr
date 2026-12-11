@@ -55,6 +55,7 @@ The car side uses the Car App Library POI category and only templates, and relea
 - **Tiles:** square tiles in an adaptive grid on Tag Now and Tag Management, about 30% bigger. Reorder tags on Tag Now; the car grid follows that order, with a More tile.
 - **Navigate here:** looks up the address, then opens Google Maps or Waze, or sends it to the car via Android Auto.
 - **Google Play build** (`pinnr-N-play.aab`) on each release, targeting Android 16.
+- **You are 😸** on the map.
 - **Version numbers** now go up 0.1 per release (0.8, 0.9, 1.0 ...). Failed builds no longer bump them.
 
 ## What's new in 0.7

@@ -71,8 +71,8 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import java.io.File
 
-/** "You are here" van: orange outline, no pin shape, so it never looks like a pin. Same idea as Truckie. */
-private const val HERE_ORANGE = 0xFFFF6D00.toInt()
+/** "You are here" is a 😸, so it never looks like a pin. */
+private const val HERE_EMOJI = "\uD83D\uDE38"
 
 /**
  * Map of pins on OpenStreetMap (free, no API key), ported from Truckie's map.
@@ -230,7 +230,7 @@ private fun OsmMap(pins: List<Pin>, categories: List<Category>, here: GeoPoint?)
     val van = remember {
         Marker(map).apply {
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            icon = vanIcon(context)
+            icon = hereIcon(context)
             title = "You are here"
             setInfoWindow(null)
         }
@@ -300,38 +300,14 @@ private fun setUpOsmdroid(context: Context) {
     conf.osmdroidTileCache = File(base, "tiles")
 }
 
-/** Side-view van in orange outline with a white halo, facing right. */
-private fun vanIcon(context: Context): BitmapDrawable {
+/** The 😸 "you are here" marker, drawn from the phone's emoji font. */
+private fun hereIcon(context: Context): BitmapDrawable {
     val d = context.resources.displayMetrics.density
-    val bmp = Bitmap.createBitmap((46 * d).toInt(), (30 * d).toInt(), Bitmap.Config.ARGB_8888)
-    val c = Canvas(bmp)
-    fun x(v: Float) = (v + 1f) * d
-    fun y(v: Float) = (v + 1f) * d
-    // One-piece van body with a sloped nose.
-    val body = Path().apply {
-        moveTo(x(2f), y(20f)); lineTo(x(2f), y(5f)); lineTo(x(30f), y(5f))
-        lineTo(x(40f), y(13f)); lineTo(x(42f), y(20f)); close()
-    }
-    val window = Path().apply {
-        moveTo(x(30f), y(8f)); lineTo(x(37.5f), y(14f)); lineTo(x(30f), y(14f)); close()
-    }
-    val wheels = listOf(x(10f), x(34f))
-    val wheelY = y(22f)
-    val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFFFFFFF.toInt(); style = Paint.Style.STROKE; strokeWidth = 5f * d
-        strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND
-    }
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE6FFFFFF.toInt() }
-    val line = Paint(halo).apply { color = HERE_ORANGE; strokeWidth = 2.2f * d }
-    fun draw(p: Paint) {
-        c.drawPath(body, p); c.drawPath(window, p)
-        for (wx in wheels) c.drawCircle(wx, wheelY, 3.6f * d, p)
-    }
-    draw(halo)
-    c.drawPath(body, fill); for (wx in wheels) c.drawCircle(wx, wheelY, 3.6f * d, fill)
-    draw(line)
-    val hub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = HERE_ORANGE }
-    for (wx in wheels) c.drawCircle(wx, wheelY, 1.2f * d, hub)
+    val px = (36 * d).toInt()
+    val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 30 * d; textAlign = Paint.Align.CENTER }
+    val y = px / 2f - (paint.descent() + paint.ascent()) / 2f
+    Canvas(bmp).drawText(HERE_EMOJI, px / 2f, y, paint)
     return BitmapDrawable(context.resources, bmp)
 }
 
