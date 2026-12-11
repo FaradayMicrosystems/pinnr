@@ -5,6 +5,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -79,17 +82,18 @@ class PinsMapTest {
         compose.setContent { TagManagementScreen(repo, onOpen = {}) }
         compose.waitForIdle()
 
-        // Any tile's ⋮. The old duplicate "View pins" item is gone.
-        compose.onAllNodesWithContentDescription("Options")[0].performClick()
+        // The ⋮ on Fuel's tile (the only tag with 2 pins; the app also seeds its own starter tags).
+        // The old duplicate "View pins" item is gone.
+        compose.onAllNodes(hasContentDescription("Options") and hasAnyAncestor(hasText("2 pins")))[0].performClick()
         compose.waitForIdle()
         compose.onNodeWithText("View pins").assertDoesNotExist()
         compose.onNodeWithText("View pins on map").performClick()
         compose.waitForIdle()
 
-        // Exactly one tag is on, and its pins load (Fuel has 2, Food has 1; which tile is first doesn't matter).
+        // Only Fuel is on, and its 2 pins load.
         fun shows(t: String) = compose.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty()
         try {
-            compose.waitUntil(10_000) { shows("Tags (1)") && (shows("Map · 1 pins") || shows("Map · 2 pins")) }
+            compose.waitUntil(10_000) { shows("Tags (1)") && shows("Map · 2 pins") }
         } catch (e: Throwable) {
             val tree = compose.onAllNodes(isRoot()).fetchSemanticsNodes().indices.joinToString("\n---\n") {
                 compose.onAllNodes(isRoot())[it].printToString()
