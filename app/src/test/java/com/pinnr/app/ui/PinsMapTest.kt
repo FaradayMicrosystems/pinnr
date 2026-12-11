@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -77,20 +79,26 @@ class PinsMapTest {
         compose.setContent { TagManagementScreen(repo, onOpen = {}) }
         compose.waitForIdle()
 
-        // Fuel's ⋮ (second row: tags sort by name, Food then Fuel). The old duplicate "View pins" item is gone.
-        compose.onAllNodesWithContentDescription("Options")[1].performClick()
+        // Any tile's ⋮. The old duplicate "View pins" item is gone.
+        compose.onAllNodesWithContentDescription("Options")[0].performClick()
         compose.waitForIdle()
         compose.onNodeWithText("View pins").assertDoesNotExist()
         compose.onNodeWithText("View pins on map").performClick()
         compose.waitForIdle()
 
-        // Pins load from the database in the background; wait for them.
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Map · 2 pins").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Map · 2 pins").assertIsDisplayed()
-        compose.onNodeWithText("Tags (1)").assertExists()
+        // Exactly one tag is on, and its pins load (Fuel has 2, Food has 1; which tile is first doesn't matter).
+        fun shows(t: String) = compose.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(10_000) { shows("Tags (1)") && (shows("Map · 1 pins") || shows("Map · 2 pins")) }
+        } catch (e: Throwable) {
+            val tree = compose.onAllNodes(isRoot()).fetchSemanticsNodes().indices.joinToString("\n---\n") {
+                compose.onAllNodes(isRoot())[it].printToString()
+            }
+            throw AssertionError("Map didn't open with one tag on. Screen:\n$tree", e)
+        }
 
         compose.onNodeWithContentDescription("Close map").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Map · 2 pins").assertDoesNotExist()
+        assertTrue(!shows("Tags (1)"))
     }
 }

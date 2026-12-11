@@ -58,7 +58,16 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Show the full failure message in the CI log, not just "AssertionError at line N".
+        unitTests.all {
+            it.testLogging {
+                events("failed")
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            }
+        }
+    }
 
     buildFeatures {
         compose = true
