@@ -76,15 +76,16 @@ private const val HERE_ORANGE = 0xFFFF6D00.toInt()
 
 /**
  * Map of pins on OpenStreetMap (free, no API key), ported from Truckie's map.
- * Every tag starts switched OFF each time the map opens; tick tags on in the "Tags" drop-down.
+ * Every tag starts switched OFF each time the map opens (unless [initialTags] says otherwise,
+ * e.g. "View pins on map" from a tag's ⋮ menu); tick tags on in the "Tags" drop-down.
  * Pins take their tag's colour. Tap a pin for its name and address.
  */
 @Composable
-fun PinsMapDialog(repo: PinRepository, onClose: () -> Unit) {
+fun PinsMapDialog(repo: PinRepository, initialTags: Set<Long> = emptySet(), onClose: () -> Unit) {
     val cats by repo.dao.categoriesWithCounts().collectAsState(initial = emptyList())
     val pins by repo.dao.allPinsFlow().collectAsState(initial = emptyList())
-    // Not saved anywhere on purpose: all off every time the map opens.
-    var shown by remember { mutableStateOf(emptySet<Long>()) }
+    // Not saved anywhere on purpose: resets every time the map opens.
+    var shown by remember { mutableStateOf(initialTags) }
     val categories = cats.map { it.category }
     val visible = pins.filter { it.categoryId in shown }
 

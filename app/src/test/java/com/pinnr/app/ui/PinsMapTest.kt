@@ -2,6 +2,7 @@ package com.pinnr.app.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -68,5 +69,25 @@ class PinsMapTest {
         compose.onNodeWithContentDescription("Close map").performClick()
         compose.waitForIdle()
         assertTrue(closed)
+    }
+
+    /** Tag Management ⋮ → "View pins on map" opens the map with only that tag switched on. */
+    @Test fun tagMenuOpensMapForThatTag() {
+        compose.setContent { TagManagementScreen(repo, onOpen = {}) }
+        compose.waitForIdle()
+
+        // Fuel's ⋮ (second row: tags sort by name, Food then Fuel). The old duplicate "View pins" item is gone.
+        compose.onAllNodesWithContentDescription("Options")[1].performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("View pins").assertDoesNotExist()
+        compose.onNodeWithText("View pins on map").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Map · 2 pins").assertIsDisplayed()
+        compose.onNodeWithText("Tags (1)").assertExists()
+
+        compose.onNodeWithContentDescription("Close map").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Map · 2 pins").assertDoesNotExist()
     }
 }

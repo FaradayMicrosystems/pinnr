@@ -40,6 +40,7 @@ fun TagManagementScreen(
     var editing by remember { mutableStateOf<Category?>(null) }
     var deleting by remember { mutableStateOf<CategoryWithCount?>(null) }
     var importing by remember { mutableStateOf(false) }
+    var mapTag by remember { mutableStateOf<Long?>(null) }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -107,6 +108,7 @@ fun TagManagementScreen(
                 TagRow(
                     cw = cw,
                     onOpen = { onOpen(cw.category.id) },
+                    onMap = { mapTag = cw.category.id },
                     onEdit = { editing = cw.category },
                     onDelete = { deleting = cw },
                     onToggleCar = { on -> scope.launch { repo.dao.updateCategory(cw.category.copy(showInCar = on)) } },
@@ -144,6 +146,9 @@ fun TagManagementScreen(
             },
         )
     }
+    mapTag?.let { id ->
+        PinsMapDialog(repo, initialTags = setOf(id)) { mapTag = null }
+    }
     deleting?.let { cw ->
         DeleteCategoryDialogs(
             category = cw.category,
@@ -161,6 +166,7 @@ fun TagManagementScreen(
 private fun TagRow(
     cw: CategoryWithCount,
     onOpen: () -> Unit,
+    onMap: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onToggleCar: (Boolean) -> Unit,
@@ -183,10 +189,11 @@ private fun TagRow(
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Options") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    // Tapping the row already opens the pin list, so the menu offers the map instead.
                     DropdownMenuItem(
-                        text = { Text("View pins") },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.List, null) },
-                        onClick = { menu = false; onOpen() },
+                        text = { Text("View pins on map") },
+                        leadingIcon = { Icon(Icons.Default.Map, null) },
+                        onClick = { menu = false; onMap() },
                     )
                     ExportMenuItems { f, dl -> menu = false; onExport(f, dl) }
                     HorizontalDivider()
