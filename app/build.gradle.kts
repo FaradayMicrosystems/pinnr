@@ -14,7 +14,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.7.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+        versionName = "0.8"
         buildConfigField("String", "UPDATE_REPO", "\"FaradayMicrosystems/pinnr\"")
         // true only in the Google Play build (see the "play" build type below).
         buildConfigField("boolean", "PLAY_BUILD", "false")
