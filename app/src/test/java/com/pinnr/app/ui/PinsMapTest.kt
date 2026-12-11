@@ -3,6 +3,7 @@ package com.pinnr.app.ui
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -83,6 +84,8 @@ class PinsMapTest {
         compose.onNodeWithText("View pins on map").performClick()
         compose.waitForIdle()
 
+        // Pins load from the database in the background; wait for them.
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Map · 2 pins").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Map · 2 pins").assertIsDisplayed()
         compose.onNodeWithText("Tags (1)").assertExists()
 
