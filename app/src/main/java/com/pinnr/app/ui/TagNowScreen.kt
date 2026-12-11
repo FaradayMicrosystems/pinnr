@@ -31,6 +31,14 @@ import com.pinnr.app.data.DropResult
 import com.pinnr.app.data.PinRepository
 import kotlinx.coroutines.launch
 
+/** Tag Now and Tag Management share one grid: 4 across, same order, same tile sizes. */
+internal const val TILE_COLUMNS = 4
+
+/** Small = 1 column, Medium = half a row, Large = the whole row (so rows always fill neatly). */
+internal fun tileSpan(tileSize: Int): Int = when (tileSize.coerceIn(1, 3)) { 1 -> 1; 2 -> 2; else -> TILE_COLUMNS }
+
+internal fun tileHeight(tileSize: Int) = when (tileSize.coerceIn(1, 3)) { 1 -> 104.dp; 2 -> 120.dp; else -> 140.dp }
+
 /** Home: tap a tag tile to drop a pin right here. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,7 +125,7 @@ fun TagNowScreen(
         },
     ) { pad ->
         LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
+            columns = GridCells.Fixed(TILE_COLUMNS),
             state = gridState,
             modifier = Modifier.padding(pad).fillMaxSize(),
             contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
@@ -157,7 +165,7 @@ fun TagNowScreen(
                 items(
                     list,
                     key = { it.category.id },
-                    span = { GridItemSpan(it.category.tileSize.coerceIn(1, 3).coerceAtMost(maxLineSpan)) },
+                    span = { GridItemSpan(tileSpan(it.category.tileSize).coerceAtMost(maxLineSpan)) },
                 ) { cw ->
                     ReorderableItem(reorderState, key = cw.category.id, enabled = reordering) { dragging ->
                     TagTile(
@@ -235,7 +243,7 @@ private fun TagTile(
     val c = cw.category
     var menuOpen by remember { mutableStateOf(false) }
     val size = c.tileSize.coerceIn(1, 3)
-    val height = when (size) { 1 -> 120.dp; 2 -> 140.dp; else -> 160.dp }
+    val height = tileHeight(size)
     val tapModifier = if (reordering) Modifier
         else Modifier.combinedClickable(onClick = onTap, onLongClick = { menuOpen = true })
     Box(
@@ -250,7 +258,7 @@ private fun TagTile(
             .clip(RoundedCornerShape(20.dp))
             .background(Color(c.color))
             .then(tapModifier)
-            .padding(14.dp)
+            .padding(if (size == 1) 10.dp else 14.dp)
     ) {
         if (reordering) {
             Icon(

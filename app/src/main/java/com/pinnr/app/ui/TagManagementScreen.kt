@@ -4,15 +4,20 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -92,19 +97,22 @@ fun TagManagementScreen(
             )
         },
     ) { pad ->
-        LazyColumn(
-            Modifier.padding(pad).fillMaxSize(),
+        // Same grid as Tag Now (columns, order, tile sizes), but grey tiles with a coloured pin.
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(TILE_COLUMNS),
+            modifier = Modifier.padding(pad).fillMaxSize(),
             contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     "Tap a tag to view and edit its pins. Import: CSV from Pinnr, a backup, or Google My Maps.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            items(cats, key = { it.category.id }) { cw ->
+            items(cats, key = { it.category.id }, span = { GridItemSpan(tileSpan(it.category.tileSize).coerceAtMost(maxLineSpan)) }) { cw ->
                 TagRow(
                     cw = cw,
                     onOpen = { onOpen(cw.category.id) },
@@ -173,21 +181,47 @@ private fun TagRow(
     onExport: (com.pinnr.app.export.ExportFormat, Boolean) -> Unit,
 ) {
     val c = cw.category
+    val size = c.tileSize.coerceIn(1, 3)
     var menu by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
-        Row(Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Place, null, tint = Color(c.color), modifier = Modifier.size(32.dp))
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(c.name, style = MaterialTheme.typography.titleMedium)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(tileHeight(size))
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onOpen)
+            .padding(if (size == 1) 10.dp else 14.dp)
+    ) {
+            Icon(
+                Icons.Default.Place, null, tint = Color(c.color),
+                modifier = Modifier.align(Alignment.TopStart).size(if (size == 1) 24.dp else 36.dp),
+            )
+            Column(Modifier.align(Alignment.BottomStart)) {
                 Text(
-                    "${cw.pinCount} pin${if (cw.pinCount == 1) "" else "s"}" + if (c.showInCar) " · in Android Auto" else "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    c.name, maxLines = if (size == 1) 2 else 1, overflow = TextOverflow.Ellipsis,
+                    style = when (size) {
+                        1 -> MaterialTheme.typography.titleSmall
+                        2 -> MaterialTheme.typography.titleLarge
+                        else -> MaterialTheme.typography.headlineSmall
+                    },
                 )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${cw.pinCount} pin${if (cw.pinCount == 1) "" else "s"}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (c.showInCar) {
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            Icons.Default.DirectionsCar, "Shown in Android Auto",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp),
+                        )
+                    }
+                }
             }
-            Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Options") }
+            Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp)) {
+                IconButton(onClick = { menu = true }, Modifier.size(36.dp)) { Icon(Icons.Default.MoreVert, "Options") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     // Tapping the row already opens the pin list, so the menu offers the map instead.
                     DropdownMenuItem(
