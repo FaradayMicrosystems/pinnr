@@ -189,16 +189,16 @@ private fun TagRow(
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onOpen)
-            .padding(10.dp)
+            .padding(12.dp)
     ) {
             Icon(
                 Icons.Default.Place, null, tint = Color(c.color),
-                modifier = Modifier.align(Alignment.TopStart).size(24.dp),
+                modifier = Modifier.align(Alignment.TopStart).size(32.dp),
             )
             Column(Modifier.align(Alignment.BottomStart)) {
                 Text(
                     c.name, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

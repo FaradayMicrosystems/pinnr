@@ -33,9 +33,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Tag Now and Tag Management share one grid: every tile is a square of the same size, and the
- * number per row follows the screen width (about 4 on a phone, more on a tablet or in landscape).
+ * number per row follows the screen width (about 3 on a phone, more on a tablet or in landscape).
  */
-internal val TILE_GRID = GridCells.Adaptive(minSize = 80.dp)
+internal val TILE_GRID = GridCells.Adaptive(minSize = 104.dp)
 
 /** Home: tap a tag tile to drop a pin right here. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -245,22 +245,22 @@ private fun TagTile(
             .clip(RoundedCornerShape(20.dp))
             .background(Color(c.color))
             .then(tapModifier)
-            .padding(10.dp)
+            .padding(12.dp)
     ) {
         if (reordering) {
             Icon(
                 Icons.Default.DragIndicator, "Drag to reorder", tint = Color.White.copy(alpha = 0.9f),
-                modifier = Modifier.align(Alignment.TopStart).size(24.dp),
+                modifier = Modifier.align(Alignment.TopStart).size(32.dp),
             )
         } else if (busy) {
             CircularProgressIndicator(
                 color = Color.White, strokeWidth = 3.dp,
-                modifier = Modifier.align(Alignment.TopStart).size(24.dp),
+                modifier = Modifier.align(Alignment.TopStart).size(32.dp),
             )
         } else {
             Icon(
                 Icons.Default.AddLocationAlt, null, tint = Color.White.copy(alpha = 0.9f),
-                modifier = Modifier.align(Alignment.TopStart).size(24.dp),
+                modifier = Modifier.align(Alignment.TopStart).size(32.dp),
             )
         }
         Box(Modifier.align(Alignment.BottomEnd)) {
@@ -293,7 +293,7 @@ private fun TagTile(
         Column(Modifier.align(Alignment.BottomStart)) {
             Text(
                 c.name, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
             )
             Text(
                 "${cw.pinCount} pin${if (cw.pinCount == 1) "" else "s"}",
