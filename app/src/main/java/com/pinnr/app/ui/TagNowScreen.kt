@@ -53,7 +53,7 @@ fun TagNowScreen(
     var showAdd by remember { mutableStateOf(false) }
     var showMap by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Category?>(null) }
-    var deleting by remember { mutableStateOf<CategoryWithCount?>(null) }
+    var mapTag by remember { mutableStateOf<Long?>(null) }
 
     // Reorder mode: tiles can be dragged; order is saved on Done and the car grid follows it.
     var reordering by remember { mutableStateOf(false) }
@@ -176,7 +176,7 @@ fun TagNowScreen(
                         busy = pinning == cw.category.id,
                         onTap = { drop(cw.category) },
                         onEdit = { editing = cw.category },
-                        onDelete = { deleting = cw },
+                        onMap = { mapTag = cw.category.id },
                         onToggleCar = { on -> scope.launch { repo.dao.updateCategory(cw.category.copy(showInCar = on)) } },
                     )
                     }
@@ -211,16 +211,8 @@ fun TagNowScreen(
             },
         )
     }
-    deleting?.let { cw ->
-        DeleteCategoryDialogs(
-            category = cw.category,
-            pinCount = cw.pinCount,
-            onDismiss = { deleting = null },
-            onConfirmed = {
-                deleting = null
-                scope.launch { repo.dao.deleteCategory(cw.category) }
-            },
-        )
+    mapTag?.let { id ->
+        PinsMapDialog(repo, initialTags = setOf(id)) { mapTag = null }
     }
 }
 
@@ -234,7 +226,7 @@ private fun TagTile(
     busy: Boolean,
     onTap: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit,
+    onMap: () -> Unit,
     onToggleCar: (Boolean) -> Unit,
 ) {
     val c = cw.category
@@ -272,7 +264,13 @@ private fun TagTile(
             )
         }
         Box(Modifier.align(Alignment.BottomEnd)) {
+            // Hold menu: map, edit, Android Auto. Delete lives in Tag Management (⋮).
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("View pins on map") },
+                    leadingIcon = { Icon(Icons.Default.Map, null) },
+                    onClick = { menuOpen = false; onMap() },
+                )
                 DropdownMenuItem(
                     text = { Text("Edit tag") },
                     leadingIcon = { Icon(Icons.Default.Edit, null) },
@@ -282,12 +280,6 @@ private fun TagTile(
                     text = { Text(if (c.showInCar) "Hide in Android Auto" else "Show in Android Auto") },
                     leadingIcon = { Icon(Icons.Default.DirectionsCar, null) },
                     onClick = { menuOpen = false; onToggleCar(!c.showInCar) },
-                )
-                HorizontalDivider()
-                DropdownMenuItem(
-                    text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
-                    leadingIcon = { Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                    onClick = { menuOpen = false; onDelete() },
                 )
             }
         }
