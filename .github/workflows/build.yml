@@ -26,6 +26,22 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      # Version goes up by 0.1 per published release (0.8, 0.9, 1.0, 1.1 ...).
+      # It's worked out from the last release, so failed or cancelled runs never bump it.
+      - name: Work out version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LAST=$(gh api "repos/${{ github.repository }}/releases/latest" -q .name 2>/dev/null || true)
+          if [[ "$LAST" =~ ^Pinnr\ ([0-9]+)\.([0-9])$ ]]; then
+            T=$(( ${BASH_REMATCH[1]} * 10 + ${BASH_REMATCH[2]} + 1 ))
+            V="$(( T / 10 )).$(( T % 10 ))"
+          else
+            V="0.8"
+          fi
+          echo "Last release: '$LAST' -> this build: $V"
+          echo "PINNR_VERSION=$V" >> "$GITHUB_ENV"
+
       - name: Load signing key
         env:
           KS: ${{ secrets.PINNR_KEYSTORE_B64 }}
@@ -90,7 +106,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Pinnr 0.8${{ github.ref_name != 'main' && format(' ({0})', github.ref_name) || '' }}
+          name: Pinnr ${{ env.PINNR_VERSION }}${{ github.ref_name != 'main' && format(' ({0})', github.ref_name) || '' }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ github.ref_name != 'main' }}
           make_latest: ${{ github.ref_name == 'main' }}
