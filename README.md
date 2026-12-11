@@ -48,6 +48,15 @@ Every push to `main` builds a debug APK with GitHub Actions and publishes it as 
 
 The car side uses the Car App Library POI category and only templates, and release builds restrict which hosts may connect. Before publishing you'll need a release signing key and Play Console's Android Auto review.
 
+## What's new in 0.8
+
+- **Map view** with tag toggles: hold a tag on **Tag Now** and pick **View pins on map**.
+- **Tag Now hold menu:** View pins on map, Edit tag, Android Auto. Deleting a whole tag is only in **Tag Management**.
+- **Tiles:** square tiles in an adaptive grid on Tag Now and Tag Management, about 30% bigger. Reorder tags on Tag Now; the car grid follows that order, with a More tile.
+- **Navigate here:** looks up the address, then opens Google Maps or Waze, or sends it to the car via Android Auto.
+- **Google Play build** (`pinnr-N-play.aab`) on each release, targeting Android 16.
+- **Version numbers** now go up 0.1 per release (0.8, 0.9, 1.0 ...). Failed builds no longer bump them.
+
 ## What's new in 0.7
 
 - **Pin-behind (Android Auto):** tap the `Now` button in the top bar to cycle `-10s`, `-20s`, `-30s`, then tap a tag. The pin goes where you were that many seconds ago. Resets to `Now` after each pin.
