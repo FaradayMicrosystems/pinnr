@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -244,7 +245,9 @@ private fun OsmMap(pins: List<Pin>, categories: List<Category>, here: GeoPoint?)
     }
     AndroidView(
         factory = { map },
-        modifier = Modifier.fillMaxSize(),
+        // osmdroid draws whole tiles past its own edges while you drag, and Compose doesn't clip
+        // embedded views by default, so without this the map covers the X and Tags button above it.
+        modifier = Modifier.fillMaxSize().clipToBounds(),
         update = { view ->
             val ids = pins.map { it.id }
             if (fitted[0] != ids) {

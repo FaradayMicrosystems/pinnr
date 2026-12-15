@@ -48,6 +48,10 @@ Every push to `main` builds a debug APK with GitHub Actions and publishes it as 
 
 The car side uses the Car App Library POI category and only templates, and release builds restrict which hosts may connect. Before publishing you'll need a release signing key and Play Console's Android Auto review.
 
+## What's new in 0.9
+
+- **Map stays in its frame:** dragging or zooming no longer draws the map over the close button and **Tags** drop-down.
+
 ## What's new in 0.8
 
 - **Map view** with tag toggles: hold a tag on **Tag Now** and pick **View pins on map**.
